@@ -20,7 +20,7 @@ spec:
       chart: plex-media-server
       targetRevision: 1.9.0
       helm:
-        releaseName: plex
+        # releaseName: plex
         valueFiles:
           - $values/values.yaml
     - repoURL: https://github.com/dbdiky/plex.git
@@ -38,3 +38,4 @@ spec:
   # The config PVC lives in the StatefulSet's volumeClaimTemplates, so pruning
   # or deleting the app does NOT delete the Plex database (StatefulSet PVCs are
   # retained by default).
+

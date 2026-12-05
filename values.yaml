@@ -4,7 +4,8 @@ image:
   registry: index.docker.io
   repository: plexinc/pms-docker
   # renovate: datasource=custom.plex depName=plex versioning=loose
-  tag: "1.43.3.10896-cb3ebc72d"
+  # tag: "1.43.3.10896-cb3ebc72d"
+  tag: "1.43.5.11079-b3b13e506"
   sha: ""
   pullPolicy: IfNotPresent
 
@@ -364,17 +365,19 @@ extraEnv:
 extraVolumeMounts:
   # Media library, read-only. Add libraries in Plex under /data/media/...
   - name: media
-    mountPath: /data/media
+    mountPath: /mnt/store
     readOnly: true
 # More examples:
 #   - name: dev-dri
 #     mountPath: /dev/dri
 
 # -- Optionally specify additional volumes for the pod.
+extraVolumeMounts:
+  - name: media
+    mountPath: /mnt/store/plex
+    readOnly: true
+
 extraVolumes:
-  # /mnt/store/plex on the node (192.168.86.28). type: Directory makes the pod
-  # fail loudly if the path is missing (e.g. a disk didn't mount) instead of
-  # silently creating an empty folder.
   - name: media
     hostPath:
       path: /mnt/store/plex
