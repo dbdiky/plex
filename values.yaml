@@ -26,15 +26,16 @@ hostNetwork: false
 
 ingress:
   # -- Specify if an ingress resource for the pms server should be created or not
-  enabled: true
+  # Disabled: MetalLB never announces the Cilium ingress IP (192.168.86.251)
+  # because Cilium's EndpointSlice for it lacks the kubernetes.io/service-name
+  # label, so it is unreachable on the LAN. Plex uses its own LoadBalancer IP instead
+  # (see `service` below).
+  enabled: false
 
   # -- The ingress class that should be used
-  # Cilium's ingress controller, served from the shared LoadBalancer IP 192.168.86.251
   ingressClassName: "cilium"
 
   # -- The url to use for the ingress reverse proxy to point at this pms instance
-  # Bare hostname (no scheme). Point it at 192.168.86.251 in your router/Pi-hole DNS
-  # or in /etc/hosts on each client.
   url: "plex.home"
 
   # -- Optional TLS configuration to provide valid https connections
@@ -286,7 +287,8 @@ statefulSet:
   podAnnotations: {}
 
 service:
-  type: ClusterIP
+  # Own MetalLB IP (see annotations below): http://192.168.86.253:32400/web
+  type: LoadBalancer
   port: 32400
 
   # -- TrafficDistribution offers a way to express preferences for how traffic
@@ -314,10 +316,14 @@ service:
   # but the pods can only be accessed by the Node IP where the pod is running
   # Read more here: https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/#preserving-the-client-source-ip
   # https://access.redhat.com/solutions/7028639
-  # externalTrafficPolicy: Local
+  # Local keeps the real client IP so Plex can tell LAN clients from remote ones.
+  # Fine on this single-node cluster.
+  externalTrafficPolicy: Local
 
   # -- Optional extra annotations to add to the service resource
-  annotations: {}
+  annotations:
+    # Pin the last free address in the MetalLB pool (.251 ingress, .252 ArgoCD).
+    metallb.io/loadBalancerIPs: "192.168.86.253"
 
 nodeSelector: {}
 
@@ -336,12 +342,10 @@ extraEnv:
   # Run Plex as uid/gid 1000 (diky on the node) so file ownership on hostPaths is sane.
   PLEX_UID: "1000"
   PLEX_GID: "1000"
-  # Tells Plex clients the URL to use. Without this the chart defaults to
-  # "<url>:443", which is wrong because the ingress has no TLS.
-  ADVERTISE_IP: "http://plex.home:80/"
+  # Tells Plex clients the URL to use: the MetalLB LoadBalancer IP.
+  ADVERTISE_IP: "http://192.168.86.253:32400/"
   # LAN may use the server without signing in (first start only; change later in
-  # Settings > Network). Requests through the ingress come from Cilium's
-  # proxy, not the client, so this mostly matters for direct access.
+  # Settings > Network).
   ALLOWED_NETWORKS: "192.168.86.0/24"
 # Other options:
 # This claim is optional, and is only used for the first startup of PMS
