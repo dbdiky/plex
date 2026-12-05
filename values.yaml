@@ -264,7 +264,9 @@ rclone:
 
 imagePullSecrets: []
 nameOverride: ""
-fullnameOverride: ""
+# Resource names: plex-media-server instead of the default <release>-<chart>
+# (plex-plex-media-server).
+fullnameOverride: "plex-media-server"
 
 serviceAccount:
   # -- Specifies whether a service account should be created
