@@ -1,0 +1,40 @@
+# ArgoCD Application for Plex Media Server.
+# Chart:  plex-media-server from the official Plex Helm repo (pinned version)
+# Values: values.yaml at the root of this Git repo
+#
+# Bootstrap (one time):
+#   kubectl apply -f argocd/plex-application.yaml
+# After that, push changes to values.yaml on main and ArgoCD syncs them.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: plex
+  namespace: argocd
+  # Deleting the Application also deletes the Kubernetes resources it created.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://raw.githubusercontent.com/plexinc/pms-docker/gh-pages
+      chart: plex-media-server
+      targetRevision: 1.9.0
+      helm:
+        releaseName: plex
+        valueFiles:
+          - $values/values.yaml
+    - repoURL: https://github.com/dbdiky/plex.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: plex
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+  # The config PVC lives in the StatefulSet's volumeClaimTemplates, so pruning
+  # or deleting the app does NOT delete the Plex database (StatefulSet PVCs are
+  # retained by default).
